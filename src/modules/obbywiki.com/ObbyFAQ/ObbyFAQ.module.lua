@@ -60,7 +60,8 @@ function p.main(frame)
     local created_relative
 
     if data.year and data.month then
-        local current_timestamp = os.time()
+        local now = os.date('!*t')
+        local current_timestamp = os.time({year = now.year, month = now.month, day = now.day})
         local time = os.time({year = tonumber(data.year or 0), month = tonumber(data.month or 0), day = tonumber(data.day or 1)})
 
         local diff = current_timestamp - time
