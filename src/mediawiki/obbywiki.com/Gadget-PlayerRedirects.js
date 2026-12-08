@@ -48,7 +48,7 @@ function create_el(tag, class_name, text) {
 function mw_api_call(deferred) {
 	return new Promise((resolve, reject) => {
 		deferred.then(resolve, (code, data) => {
-			const message = data?.error?.info || String(code || 'Request failed');
+			const message = (data && data.error && data.error.info) || String(code || 'Request failed');
 			const err = new Error(message);
 
 			err.code = code;
@@ -80,7 +80,8 @@ function parse_past_usernames(raw) {
 		}
 
 		return out;
-	} catch {
+	} catch (err) {
+		void err;
 		return [];
 	}
 }
@@ -90,7 +91,7 @@ async function query_chunk(api, titles) {
 	const normalized_map = new Map();
 
 	const merge_response = (res) => {
-		const query = res?.query;
+		const query = res && res.query;
 
 		if (!query) { return; }
 
@@ -110,12 +111,12 @@ async function query_chunk(api, titles) {
 					links_here_ids: new Set(),
 				};
 				pages_by_title.set(page.title, existing);
-			} else if (page.revisions?.length && !existing.revisions.length) {
+			} else if (page.revisions && page.revisions.length && !existing.revisions.length) {
 				existing.revisions = page.revisions;
 			}
 
 			for (const lh of page.linkshere || []) {
-				if (lh?.pageid !== undefined) {
+				if (lh && lh.pageid !== undefined) {
 					existing.links_here_ids.add(lh.pageid);
 				}
 			}
@@ -124,7 +125,7 @@ async function query_chunk(api, titles) {
 
 	let continue_params = null;
 	for (let depth = 0; depth <= MAX_LINKSHERE_CONTINUES; depth++) {
-		const res = await mw_api_call(api.get({
+		const params = Object.assign({
 			action: 'query',
 			formatversion: 2,
 			titles: titles.join('|'),
@@ -134,12 +135,12 @@ async function query_chunk(api, titles) {
 			lhnamespace: 0,
 			lhprop: 'pageid',
 			lhlimit: 'max',
-			...continue_params,
-		}));
+		}, continue_params || {});
+		const res = await mw_api_call(api.get(params));
 
 		merge_response(res);
 
-		if (!res?.continue?.lhcontinue) { break; }
+		if (!(res && res.continue && res.continue.lhcontinue)) { break; }
 
 		continue_params = {
 			continue: res.continue.continue,
@@ -192,8 +193,8 @@ async function inspect_past_usernames(api, canonical_title, usernames) {
 		const links_here_count = page.links_here_ids.size;
 
 		if (page.redirect) {
-			const rev = page.revisions?.[0];
-			const content = rev?.slots?.main?.content || '';
+			const rev = page.revisions && page.revisions[0];
+			const content = (rev && rev.slots && rev.slots.main && rev.slots.main.content) || '';
 			const target = parse_redirect_target(content);
 			const is_synced = target !== null && target === canonical_norm;
 
@@ -203,7 +204,7 @@ async function inspect_past_usernames(api, canonical_title, usernames) {
 				status: is_synced ? 'synced' : 'stale',
 				links_here_count,
 				current_target: target,
-				timestamp: rev?.timestamp || null,
+				timestamp: (rev && rev.timestamp) || null,
 				selected: !is_synced,
 				result_state: null,
 				result_message: null,
@@ -616,7 +617,7 @@ function open_redirect_dialog(config) {
 function init($content) {
 	if (mw.config.get('wgAction') !== 'view' || mw.config.get('wgNamespaceNumber') !== 0) { return; }
 
-	const root = $content?.[0] || document;
+	const root = ($content && $content[0]) || document;
 	const meta_el = root.querySelector('.ow-player-redirects-meta');
 	if (!meta_el) { return; }
 
