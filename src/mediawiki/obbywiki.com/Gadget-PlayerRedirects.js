@@ -265,7 +265,7 @@ function open_redirect_dialog(config) {
 	const intro = create_el(
 		'p',
 		'ow-pr-intro',
-		'Select only relevant past usernames to redirect here. Missing names with existing mainspace links and stale redirects are pre-selected.'
+		'Select only relevant past usernames to redirect here. Missing names with existing mainspace links and stale redirects were selected automatically.'
 	);
 
 	const toolbar = create_el('div', 'ow-pr-toolbar');
