@@ -55,24 +55,21 @@ local function formatNumber( s )
 	return s
 end
 
--- TODO: Perhaps we should turn this into another module
-local function getDetailsHTML( data, frame )
-	local summary = frame:extensionTag {
-		name = 'summary',
-		content = data.summary.content,
-		args = {
-			class = data.summary.class
-		}
-	}
-	local details = frame:extensionTag {
-		name = 'details',
-		content = summary .. data.details.content,
-		args = {
-			class = data.details.class,
-			open = true
-		}
-	}
-	return details
+-- !MODIFICATION: a <div> made collapsible by core's jquery.makeCollapsible instead of the Details extension's <details>
+-- (Details has no Parsoid support, among other issues)
+local function getDetailsHTML( data )
+	local root = mw.html.create( 'div' )
+		:addClass( data.details.class )
+		:addClass( 'mw-collapsible' )
+	root:tag( 'div' )
+		:addClass( data.summary.class )
+		:addClass( 'mw-collapsible-toggle' )
+		:wikitext( data.summary.content )
+	root:tag( 'div' )
+		:addClass( 'mw-collapsible-content' )
+		:wikitext( data.details.content )
+
+	return tostring( root )
 end
 
 
@@ -846,7 +843,7 @@ function methodtable.renderInfobox( self, innerHtml, snippetText )
 			class = 'infobox__snippet',
 			content = renderSnippet()
 		}
-	}, frame )
+	} )
 
 	if self.modules.FloatingUI then
 		output = self.modules.FloatingUI.load( frame ) .. output

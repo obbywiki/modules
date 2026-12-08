@@ -12,7 +12,7 @@
 	box-sizing: content-box;
 }
 
-.infobox[open] {
+.infobox:not(.mw-collapsed) {
 	background-color: var(--color-surface-1);
 }
 
@@ -142,6 +142,16 @@
 	user-select: none;
 }
 
+/* !MODIFICATION: the snippet is the infobox's mw-collapsible toggle */
+.infobox__snippet.mw-collapsible-toggle {
+	float: none;
+}
+
+.infobox__snippet:focus-visible {
+	outline: 2px solid var(--color-progressive);
+	outline-offset: -2px;
+}
+
 .infobox__snippet:hover {
 	background-color: var(--background-color-button-quiet--hover);
 }
@@ -158,7 +168,7 @@
 	transform: var(--transform-rotate-collapse);
 }
 
-.infobox[open] .infobox__snippet .mw-ui-icon-wikimedia-collapse {
+.infobox:not(.mw-collapsed) .infobox__snippet .mw-ui-icon-wikimedia-collapse {
 	transform: none;
 }
 
