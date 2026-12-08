@@ -1,30 +1,56 @@
 /* Gadget-PlayerRedirects styles */
 
 .ow-player-redirects-slot {
-	display: block;
-	margin-top: 6px;
+	display: inline-flex;
+	align-items: center;
+	vertical-align: middle;
+	margin-left: 4px;
 }
 
 .ow-pr-trigger {
 	appearance: none;
 	display: inline-flex;
 	align-items: center;
-	gap: 4px;
-	padding: 3px 8px;
-	border: 1px solid var(--border-color-base, rgba(0, 0, 0, 0.15));
+	justify-content: center;
+	width: 24px;
+	height: 24px;
+	padding: 0;
+	border: 0;
 	border-radius: var(--border-radius-base, 6px);
-	background: var(--color-surface-2, rgba(0, 0, 0, 0.04));
-	color: var(--color-progressive, #36c);
-	font-size: 0.75rem;
-	font-weight: 600;
-	line-height: 1.4;
+	background-color: transparent;
+	color: var(--color-subtle, #54595d);
 	cursor: pointer;
-	transition: background-color 0.15s ease, border-color 0.15s ease;
+	transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.ow-pr-trigger::before {
+	display: block;
+	width: 14px;
+	height: 14px;
+	content: '';
+	background-color: currentcolor;
+	-webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Cpath d='m16.77 8 1.94-2a1 1 0 0 0 0-1.41l-3.34-3.3a1 1 0 0 0-1.41 0L12 3.23zM1 14.25V19h4.75l9.96-9.96-4.75-4.75z'/%3E%3C/svg%3E");
+	mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Cpath d='m16.77 8 1.94-2a1 1 0 0 0 0-1.41l-3.34-3.3a1 1 0 0 0-1.41 0L12 3.23zM1 14.25V19h4.75l9.96-9.96-4.75-4.75z'/%3E%3C/svg%3E");
+	-webkit-mask-repeat: no-repeat;
+	mask-repeat: no-repeat;
+	-webkit-mask-position: center;
+	mask-position: center;
+	-webkit-mask-size: contain;
+	mask-size: contain;
 }
 
 .ow-pr-trigger:hover {
-	background: var(--color-surface-3, rgba(51, 102, 204, 0.1));
-	border-color: var(--color-progressive, #36c);
+	background-color: var(--background-color-button-quiet--hover, rgba(0, 0, 0, 0.06));
+	color: var(--color-emphasized, inherit);
+}
+
+.ow-pr-trigger:active {
+	background-color: var(--background-color-button-quiet--active, rgba(0, 0, 0, 0.12));
+}
+
+.ow-pr-trigger:focus-visible {
+	outline: 2px solid var(--color-progressive, #36c);
+	outline-offset: 1px;
 }
 
 .ow-pr-dialog {
@@ -33,7 +59,7 @@
 	padding: 0;
 	border: 1px solid var(--border-color-base, rgba(0, 0, 0, 0.15));
 	border-radius: var(--border-radius-large, 12px);
-	background: var(--color-surface-1, #fff);
+	background-color: var(--background-color-base, var(--color-surface-1, #fff));
 	color: var(--color-base, #202122);
 	box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
 	overflow: hidden;
@@ -86,7 +112,7 @@
 	padding: 0;
 	border: 0;
 	border-radius: var(--border-radius-base, 6px);
-	background: transparent;
+	background-color: transparent;
 	color: var(--color-subtle, #54595d);
 	font-size: 1.25rem;
 	line-height: 1;
@@ -94,8 +120,12 @@
 }
 
 .ow-pr-close:hover {
-	background: var(--color-surface-2, rgba(0, 0, 0, 0.06));
+	background-color: var(--background-color-button-quiet--hover, rgba(0, 0, 0, 0.06));
 	color: var(--color-emphasized, inherit);
+}
+
+.ow-pr-close:active {
+	background-color: var(--background-color-button-quiet--active, rgba(0, 0, 0, 0.12));
 }
 
 .ow-pr-intro {
@@ -121,7 +151,7 @@
 	padding: 6px 10px;
 	border: 1px solid var(--border-color-base, rgba(0, 0, 0, 0.18));
 	border-radius: var(--border-radius-base, 6px);
-	background: var(--color-surface-0, #f8f9fa);
+	background-color: var(--background-color-interactive-subtle, #f8f9fa);
 	color: var(--color-base, inherit);
 	font-size: 0.875rem;
 }
@@ -137,14 +167,18 @@
 	padding: 4px 8px;
 	border: 1px solid var(--border-color-base, rgba(0, 0, 0, 0.12));
 	border-radius: var(--border-radius-base, 6px);
-	background: transparent;
+	background-color: var(--background-color-interactive-subtle, transparent);
 	color: var(--color-base, inherit);
 	font-size: 0.75rem;
 	cursor: pointer;
 }
 
 .ow-pr-link-btn:hover:not(:disabled) {
-	background: var(--color-surface-2, rgba(0, 0, 0, 0.06));
+	background-color: var(--background-color-interactive--hover, var(--background-color-button-quiet--hover, rgba(0, 0, 0, 0.06)));
+}
+
+.ow-pr-link-btn:active:not(:disabled) {
+	background-color: var(--background-color-button-quiet--active, rgba(0, 0, 0, 0.12));
 }
 
 .ow-pr-link-btn:disabled {
@@ -182,7 +216,7 @@
 .ow-pr-row {
 	border: 1px solid var(--border-color-base, rgba(0, 0, 0, 0.08));
 	border-radius: var(--border-radius-base, 8px);
-	background: var(--color-surface-0, transparent);
+	background-color: var(--background-color-interactive-subtle, transparent);
 }
 
 .ow-pr-row-label {
@@ -234,28 +268,28 @@
 }
 
 .ow-pr-badge--ok {
-	background: color-mix(in srgb, var(--color-success, #14866d) 16%, transparent);
+	background-color: var(--background-color-success-subtle, rgba(20, 134, 109, 0.16));
 	color: var(--color-success, #14866d);
 }
 
 .ow-pr-badge--linked {
-	background: color-mix(in srgb, var(--color-progressive, #36c) 16%, transparent);
+	background-color: color-mix(in srgb, var(--background-color-progressive, #36c) 16%, transparent);
 	color: var(--color-progressive, #36c);
 }
 
 .ow-pr-badge--warn {
-	background: color-mix(in srgb, var(--color-warning, #edab00) 18%, transparent);
+	background-color: var(--background-color-warning-subtle, rgba(237, 171, 0, 0.18));
 	color: var(--color-warning, #ac6600);
 }
 
 .ow-pr-badge--error {
-	background: color-mix(in srgb, var(--color-destructive, #d33) 16%, transparent);
+	background-color: var(--background-color-destructive-subtle, rgba(221, 51, 51, 0.16));
 	color: var(--color-destructive, #d33);
 }
 
 .ow-pr-badge--working,
 .ow-pr-badge--muted {
-	background: var(--color-surface-2, rgba(0, 0, 0, 0.06));
+	background-color: var(--background-color-neutral, rgba(0, 0, 0, 0.06));
 	color: var(--color-subtle, #54595d);
 }
 
@@ -296,7 +330,7 @@
 	font-size: 0.875rem;
 	font-weight: 600;
 	cursor: pointer;
-	transition: opacity 0.15s ease, background-color 0.15s ease;
+	transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .ow-pr-btn:disabled {
@@ -306,22 +340,32 @@
 
 .ow-pr-btn--secondary {
 	border: 1px solid var(--border-color-base, rgba(0, 0, 0, 0.18));
-	background: transparent;
+	background-color: var(--background-color-interactive-subtle, transparent);
 	color: var(--color-base, inherit);
 }
 
 .ow-pr-btn--secondary:hover:not(:disabled) {
-	background: var(--color-surface-2, rgba(0, 0, 0, 0.06));
+	background-color: var(--background-color-interactive--hover, var(--background-color-button-quiet--hover, rgba(0, 0, 0, 0.06)));
+}
+
+.ow-pr-btn--secondary:active:not(:disabled) {
+	background-color: var(--background-color-button-quiet--active, rgba(0, 0, 0, 0.12));
 }
 
 .ow-pr-btn--primary {
-	border: 1px solid var(--color-progressive, #36c);
-	background: var(--color-progressive, #36c);
+	border: 1px solid var(--background-color-progressive, #36c);
+	background-color: var(--background-color-progressive, #36c);
 	color: #fff;
 }
 
 .ow-pr-btn--primary:hover:not(:disabled) {
-	opacity: 0.9;
+	border-color: var(--background-color-progressive--hover, #447ff5);
+	background-color: var(--background-color-progressive--hover, #447ff5);
+}
+
+.ow-pr-btn--primary:active:not(:disabled) {
+	border-color: var(--background-color-progressive--active, #2a4b8d);
+	background-color: var(--background-color-progressive--active, #2a4b8d);
 }
 
 @media (prefers-reduced-motion: reduce) {

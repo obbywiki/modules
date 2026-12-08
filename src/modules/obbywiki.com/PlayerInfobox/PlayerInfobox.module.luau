@@ -295,6 +295,17 @@ function PlayerInfobox.main( frame )
 					add_past_username(entry.name, current_lower)
 				end
 			end
+		elseif mw.ext.cargo and mw.ext.cargo.query then
+			local cached_ok, cached_rows = pcall(mw.ext.cargo.query, 'Players', 'past_usernames', {
+				where = "user_id = '" .. cargo_escape(tostring(player_user_id)) .. "'",
+				limit = 1,
+			})
+
+			if cached_ok and cached_rows and cached_rows[1] and type(cached_rows[1].past_usernames) == 'string' and cached_rows[1].past_usernames ~= '' then
+				for _, entry in ipairs(string.split(cached_rows[1].past_usernames, ',')) do
+					add_past_username(entry, current_lower)
+				end
+			end
 		end
 	end
 
@@ -571,7 +582,7 @@ function PlayerInfobox.main( frame )
 			end
 		end
 
-		local past_html = '<span class="ow-past-usernames-list">' .. mw.text.nowiki(table.concat(preview_items, ', ')) .. '</span>'
+		local past_html = '<span class="ow-past-usernames-list">' .. mw.text.nowiki(table.concat(preview_items, ', ')) .. '</span><span class="ow-player-redirects-slot"></span>'
 
 		if #overflow_items > 0 then
 			local summary_tag = frame:extensionTag({
@@ -588,8 +599,6 @@ function PlayerInfobox.main( frame )
 
 			past_html = past_html .. details_tag
 		end
-
-		past_html = past_html .. '<span class="ow-player-redirects-slot"></span>'
 
 		table.insert(other_section, test:renderItem( {
 			label = 'Past Usernames',

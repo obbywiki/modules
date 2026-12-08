@@ -635,8 +635,10 @@ function init($content) {
 
 	const slot = root.querySelector('.ow-player-redirects-slot');
 	if (slot && !slot.querySelector('.ow-pr-trigger')) {
-		const trigger = create_el('button', 'ow-pr-trigger', 'Manage redirects');
+		const trigger = create_el('button', 'ow-pr-trigger');
 		trigger.type = 'button';
+		trigger.title = 'Manage past username redirects';
+		trigger.setAttribute('aria-label', 'Manage past username redirects');
 		trigger.addEventListener('click', () => open_redirect_dialog(config));
 		slot.appendChild(trigger);
 	}
