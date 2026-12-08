@@ -57,17 +57,17 @@ end
 
 -- !MODIFICATION: a <div> made collapsible by core's jquery.makeCollapsible instead of the Details extension's <details>
 -- (Details has no Parsoid support, among other issues)
-local function getDetailsHTML( data )
+local function getDetailsHTML( data, frame )
 	local root = mw.html.create( 'div' )
 		:addClass( data.details.class )
 		:addClass( 'mw-collapsible' )
 	root:tag( 'div' )
 		:addClass( data.summary.class )
 		:addClass( 'mw-collapsible-toggle' )
-		:wikitext( data.summary.content )
+		:wikitext( frame:preprocess( data.summary.content ) )
 	root:tag( 'div' )
 		:addClass( 'mw-collapsible-content' )
-		:wikitext( data.details.content )
+		:wikitext( frame:preprocess( data.details.content ) )
 
 	return tostring( root )
 end
@@ -843,7 +843,7 @@ function methodtable.renderInfobox( self, innerHtml, snippetText )
 			class = 'infobox__snippet',
 			content = renderSnippet()
 		}
-	} )
+	}, frame )
 
 	if self.modules.FloatingUI then
 		output = self.modules.FloatingUI.load( frame ) .. output
