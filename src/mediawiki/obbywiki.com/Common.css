@@ -443,3 +443,26 @@ opacity: 1;
 .timeline-content a {
 	color: var(--color-link, #0059ff);
 }
+
+/* --- Player past usernames --- */
+
+.ow-past-usernames-list,
+.ow-past-usernames-overflow {
+	overflow-wrap: anywhere;
+}
+
+.ow-past-usernames-details {
+	margin-top: 4px;
+}
+
+.ow-past-usernames-summary {
+	cursor: pointer;
+	font-size: 0.8125rem;
+	color: var(--color-subtle, #6a7187);
+	user-select: none;
+}
+
+.ow-past-usernames-overflow {
+	display: block;
+	margin-top: 4px;
+}

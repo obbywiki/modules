@@ -1,9 +1,6 @@
 local p = {}
 
-local months_full = {
-	'January', 'February', 'March', 'April', 'May', 'June',
-	'July', 'August', 'September', 'October', 'November', 'December',
-}
+local months_full = { 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December' }
 
 local PLACEHOLDER_THUMB = 'Standard11placeholder.webp'
 
@@ -342,11 +339,35 @@ local function lookup_creator_profile(creator_name)
 
 	if is_user then
 		local username = string.sub(creator_name, 2)
-		local rows = mw.ext.cargo.query( 'Players', '_pageName=page, username, display_name, headshot, image, total_visits, total_obbies, most_popular_obby', {
-				where = "username='" .. cargo_escape(username) .. "'",
+		local escaped = cargo_escape(username)
+		local fields = '_pageName=page, username, display_name, headshot, image, total_visits, total_obbies, most_popular_obby'
+		local ok, rows = pcall(mw.ext.cargo.query, 'Players', fields, {
+			where = "username='" .. escaped .. "' OR past_usernames HOLDS '" .. escaped .. "'",
+			limit = 1,
+		})
+
+		if not ok then
+			rows = mw.ext.cargo.query( 'Players', fields, {
+				where = "username='" .. escaped .. "'",
 				limit = 1,
-			}
-		)
+			} )
+		end
+
+		if not (rows and rows[1]) then
+			local title = mw.title.new('@' .. username)
+			local target = title and title.redirectTarget
+
+			if target and type(target) == 'table' and target.text then
+				local resolved = mw.text.trim(string.gsub(target.text, '^[@~]+', ''))
+
+				if resolved ~= '' and resolved ~= username then
+					rows = mw.ext.cargo.query( 'Players', fields, {
+						where = "username='" .. cargo_escape(resolved) .. "'",
+						limit = 1,
+					} )
+				end
+			end
+		end
 
 		if rows and rows[1] then
 			local row = rows[1]

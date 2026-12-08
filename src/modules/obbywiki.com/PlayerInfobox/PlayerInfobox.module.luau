@@ -30,6 +30,48 @@ end
 
 local apiunto = mw.ext.Apiunto
 
+local function cargo_escape(str)
+	return tostring(str):gsub("'", "''")
+end
+
+local function normalize_username(name)
+	if type(name) ~= 'string' then return nil end
+
+	local cleaned = mw.text.trim(name)
+	cleaned = string.gsub(cleaned, '^[@~]+', '')
+	cleaned = mw.text.trim(cleaned)
+
+	if cleaned == '' then return nil end
+
+	return cleaned
+end
+
+local function build_holds_clause(column, handles)
+	local parts = {}
+
+	for _, handle in ipairs(handles) do
+		table.insert(parts, column .. " HOLDS '" .. cargo_escape(handle) .. "'")
+	end
+
+	if #parts == 1 then return parts[1] end
+
+	return '(' .. table.concat(parts, ' OR ') .. ')'
+end
+
+local function build_eq_clause(column, handles)
+	local parts = {}
+
+	for _, handle in ipairs(handles) do
+		table.insert(parts, column .. " = '" .. cargo_escape(handle) .. "'")
+	end
+
+	if #parts == 1 then
+		return parts[1]
+	end
+
+	return '(' .. table.concat(parts, ' OR ') .. ')'
+end
+
 local function fetch_json(source, uri, args)
 	local raw = apiunto.fetch(source, uri, args)
 	if type(raw) ~= 'string' or raw == '' or raw == 'Could not retrieve API Data' then return nil, raw or 'no response' end
@@ -92,6 +134,7 @@ local player_schema = {
 
 	display_name = "String",
 	username = "String",
+	past_usernames = "List (,) of String",
 	is_verified = "Boolean",
 	user_id = "String",
 
@@ -178,6 +221,22 @@ function PlayerInfobox.main( frame )
 	local player_user_name_raw
 	local player_display_name_raw
 	local player_is_terminated = false
+	local past_usernames = {}
+	local past_usernames_seen = {}
+
+	local function add_past_username(name, current_lower)
+		local cleaned = normalize_username(name)
+
+		if not cleaned then return end
+
+		local lowered = string.lower(cleaned)
+
+		if current_lower and lowered == current_lower then return end
+		if past_usernames_seen[lowered] then return end
+
+		past_usernames_seen[lowered] = true
+		table.insert(past_usernames, cleaned)
+	end
 
 	if player_user_id then
 		local s, row = pcall(fetch_json, 'RobloxUsers', 'v1/users/' .. tostring(player_user_id))
@@ -220,6 +279,33 @@ function PlayerInfobox.main( frame )
 			player_creation_month_num = tonumber(month)
 			player_creation_day = day
 		end
+
+		local current_lower = string.lower((row and row.name) or player_user_name_unformatted)
+
+		local hist_ok, hist_res = pcall(
+			fetch_json,
+			'RobloxUsers',
+			'v1/users/' .. tostring(player_user_id) .. '/username-history',
+			{ limit = 100, sortOrder = 'Desc' }
+		)
+
+		if hist_ok and hist_res and type(hist_res.data) == 'table' then
+			for _, entry in ipairs(hist_res.data) do
+				if type(entry) == 'table' and entry.name then
+					add_past_username(entry.name, current_lower)
+				end
+			end
+		end
+	end
+
+	local current_username_clean = (player_user_name_raw and string.sub(player_user_name_raw, 2)) or player_user_name_unformatted
+	local current_username_lower = string.lower(current_username_clean)
+
+	local manual_past = args.past_usernames or args.aliases
+	if type(manual_past) == 'string' and manual_past ~= '' then
+		for _, entry in ipairs(string.split(manual_past, ',')) do
+			add_past_username(entry, current_username_lower)
+		end
 	end
 
 	--
@@ -243,9 +329,21 @@ function PlayerInfobox.main( frame )
 
 	if mw.ext.cargo and mw.ext.cargo.query then
 		local target_user = player_user_name_raw or ("@" .. player_user_name_unformatted)
+		local query_handles = { target_user }
+		local max_past_in_query = 25
+
+		for idx, past_name in ipairs(past_usernames) do
+			if idx > max_past_in_query then break end
+
+			table.insert(query_handles, '@' .. past_name)
+		end
+
+		local developers_where = build_holds_clause('developers', query_handles)
+		local creator_where = build_eq_clause('creator', query_handles) .. ' AND NOT ' .. developers_where
+		local contributors_where = build_holds_clause('contributors', query_handles)
 
 		local data = mw.ext.cargo.query('Obbies', 'COUNT(*)=count, SUM(visits)=total_visits, SUM(likes)=total_likes, SUM(dislikes)=total_dislikes, SUM(favorites)=total_favorites', {
-			where = "developers HOLDS '" .. target_user .. "'"
+			where = developers_where
 		})
 
 		if data and data[1] then
@@ -257,7 +355,7 @@ function PlayerInfobox.main( frame )
 		end
 
 		local owned_data = mw.ext.cargo.query('Obbies', 'COUNT(*)=count, SUM(visits)=total_visits, SUM(likes)=total_likes, SUM(dislikes)=total_dislikes, SUM(favorites)=total_favorites', {
-			where = "creator = '" .. target_user .. "' AND NOT (developers HOLDS '" .. target_user .. "')"
+			where = creator_where
 		})
 
 		if owned_data and owned_data[1] then
@@ -269,7 +367,7 @@ function PlayerInfobox.main( frame )
 		end
 
 		local contributors_data = mw.ext.cargo.query('Obbies', 'COUNT(*)=count, SUM(visits)=total_visits, SUM(likes)=total_likes, SUM(dislikes)=total_dislikes, SUM(favorites)=total_favorites', {
-			where = "contributors HOLDS '" .. target_user .. "'"
+			where = contributors_where
 		})
 
 		if contributors_data and contributors_data[1] then
@@ -283,7 +381,7 @@ function PlayerInfobox.main( frame )
 		--
 
 		local popular_data = mw.ext.cargo.query('Obbies', '_pageName=name, visits, month, year, thumbnail', {
-			where = "developers HOLDS '" .. target_user .. "'",
+			where = developers_where,
 			orderBy = "visits DESC",
 			limit = 1
 		})
@@ -297,7 +395,7 @@ function PlayerInfobox.main( frame )
 		end
 
 		local popular_data_for_contributed = mw.ext.cargo.query('Obbies', '_pageName=name, visits, month, year, thumbnail', {
-			where = "contributors HOLDS '" .. target_user .. "'",
+			where = contributors_where,
 			orderBy = "visits DESC",
 			limit = 1
 		})
@@ -311,7 +409,7 @@ function PlayerInfobox.main( frame )
 		end
 
 		local recent_data = mw.ext.cargo.query('Obbies', '_pageName=name, visits, day, month, year, thumbnail', {
-			where = "developers HOLDS '" .. target_user .. "'",
+			where = developers_where,
 			orderBy = "year DESC, month DESC, day DESC",
 			limit = 1
 		})
@@ -327,7 +425,7 @@ function PlayerInfobox.main( frame )
 		--
 
 		local popular_group_data = mw.ext.cargo.query('Studios', '_pageName=name, members, month, year, thumbnail', {
-			where = "developers HOLDS '" .. target_user .. "'",
+			where = developers_where,
 			orderBy = "members DESC",
 			limit = 1
 		})
@@ -380,7 +478,7 @@ function PlayerInfobox.main( frame )
 		title = 'Statistics',
 		col = 2,
 		content = {
-			test:renderItem( 'Total Visits', get_comma_val(player_total_visits) .. '+ <ref name="statistics_data">Statistics are collected from every obby developed or contributed to by '.. player_user_name_raw.. ' that is stored in the Obby Wiki\'s database. Data may not be conclusive.</ref>'),
+			test:renderItem( 'Total Visits', get_comma_val(player_total_visits) .. '+ <ref name="statistics_data">Statistics are collected from every obby developed or contributed to by '.. (player_user_name_raw or ('@' .. current_username_clean)) .. ' that is stored in the Obby Wiki\'s database. Data may not be conclusive.</ref>'),
 			test:renderItem( 'Obbies', '~' .. player_total_obbies .. ' <ref name="statistics_data" />'),
 			test:renderItem( 'Total Rating', (player_total_likes + player_total_dislikes) > 0 and (math.floor((player_total_likes / (player_total_likes + player_total_dislikes)) * 1000) / 10) .. '% ( [[File:Likes.svg|12px|alt=Likes|link=]] ' .. get_comma_val(tostring(player_total_likes)) .. ' &nbsp; [[File:Dislikes.svg|12px|alt=Dislikes|link=]] ' .. get_comma_val(tostring(player_total_dislikes)) .. ')' or 'N/A'),
 			test:renderItem( 'Total Favorites', get_comma_val(player_total_favorites) .. '+ <ref name="statistics_data" />'),
@@ -450,12 +548,54 @@ function PlayerInfobox.main( frame )
 	-- 	}
 	-- } )
 
-	local other_section = {
-		test:renderItem( 'Joined Roblox', player_creation_month .. ' ' .. player_creation_year )
-	}
+	local other_section = {}
+
+	if player_creation_month and player_creation_year then
+		table.insert(other_section, test:renderItem( 'Joined Roblox', player_creation_month .. ' ' .. player_creation_year ))
+	end
 
 	if most_popular_group.name ~= '' then
 		table.insert(other_section, test:renderItem( 'Most Popular Group', `[[{most_popular_group.name}]] — {get_comma_val(tostring(most_popular_group.members))} members` ))
+	end
+
+	if #past_usernames > 0 then
+		local preview_limit = 5
+		local preview_items = {}
+		local overflow_items = {}
+
+		for idx, past_name in ipairs(past_usernames) do
+			if idx <= preview_limit then
+				table.insert(preview_items, '@' .. past_name)
+			else
+				table.insert(overflow_items, '@' .. past_name)
+			end
+		end
+
+		local past_html = '<span class="ow-past-usernames-list">' .. mw.text.nowiki(table.concat(preview_items, ', ')) .. '</span>'
+
+		if #overflow_items > 0 then
+			local summary_tag = frame:extensionTag({
+				name = 'summary',
+				content = '+' .. tostring(#overflow_items) .. ' more',
+				args = { class = 'ow-past-usernames-summary' },
+			})
+
+			local details_tag = frame:extensionTag({
+				name = 'details',
+				content = summary_tag .. '<span class="ow-past-usernames-overflow">' .. mw.text.nowiki(table.concat(overflow_items, ', ')) .. '</span>',
+				args = { class = 'ow-past-usernames-details' },
+			})
+
+			past_html = past_html .. details_tag
+		end
+
+		past_html = past_html .. '<span class="ow-player-redirects-slot"></span>'
+
+		table.insert(other_section, test:renderItem( {
+			label = 'Past Usernames',
+			colspan = 2,
+			data = past_html,
+		} ))
 	end
 
     test:renderSection( {
@@ -556,11 +696,28 @@ function PlayerInfobox.main( frame )
 	table.insert(append_categories, '[[Category:' .. 'Player' .. ']]')
 	-- TODO dynamically add categories for each role (e.g, Developer, Content Creator, etc.)
 
-	local default_sort = '{{DEFAULTSORT:' .. string.sub(player_user_name_raw, 2) .. '}}'
-	local display_title = '{{DISPLAYTITLE:@' .. string.sub(player_user_name_raw, 2) .. '}}'
+	local current_title = mw.title.getCurrentTitle()
+	local canonical_page = current_title and current_title.prefixedText or ('@' .. current_username_clean)
+
+	local default_sort = '{{DEFAULTSORT:' .. current_username_clean .. '}}'
+	local display_title = '{{DISPLAYTITLE:@' .. current_username_clean .. '}}'
+
+	local redirects_meta = ''
+	if #past_usernames > 0 then
+		redirects_meta = tostring(
+			mw.html.create('span')
+				:addClass('ow-player-redirects-meta')
+				:css('display', 'none')
+				:attr('data-canonical', canonical_page)
+				:attr('data-username', current_username_clean)
+				:attr('data-user-id', tostring(player_user_id))
+				:attr('data-past-usernames', mw.text.jsonEncode(past_usernames))
+		)
+	end
 
 	PlayerInfobox.store(frame, {
-		username = string.sub(player_user_name_raw, 2),
+		username = current_username_clean,
+		past_usernames = #past_usernames > 0 and table.concat(past_usernames, ',') or nil,
 		display_name = player_display_name_raw,
 		is_verified = player_is_verified,
 		total_obbies = tonumber(player_total_obbies),
@@ -575,7 +732,7 @@ function PlayerInfobox.main( frame )
 		headshot = args.headshot,
 	})
 
-    return frame:preprocess(default_sort .. display_title) ..  rendered .. '\n' .. table.concat(append_categories, '\n')
+    return frame:preprocess(default_sort .. display_title) .. rendered .. redirects_meta .. '\n' .. table.concat(append_categories, '\n')
 end
 
 return PlayerInfobox

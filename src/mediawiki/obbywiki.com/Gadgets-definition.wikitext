@@ -1,0 +1,2 @@
+== editing ==
+* PlayerRedirects[ResourceLoader|package|default|rights=createpage|namespaces=0|dependencies=mediawiki.api,mediawiki.util]|PlayerRedirects.js|PlayerRedirects.css

@@ -6,6 +6,103 @@ local navplate = require( 'Module:Navplate' )
 
 local cargo = mw.ext.cargo
 
+local function cargo_escape(str : string) : string
+    return (str:gsub("'", "''"))
+end
+
+local function build_holds_clause(column : string, handles : { string }) : string
+    local parts = {}
+    for _, handle in ipairs(handles) do
+        table.insert(parts, column .. " HOLDS '" .. cargo_escape(handle) .. "'")
+    end
+    if #parts == 1 then
+        return parts[1]
+    end
+    return '(' .. table.concat(parts, ' OR ') .. ')'
+end
+
+local function build_eq_clause(column : string, handles : { string }) : string
+    local parts = {}
+    for _, handle in ipairs(handles) do
+        table.insert(parts, column .. " = '" .. cargo_escape(handle) .. "'")
+    end
+    if #parts == 1 then
+        return parts[1]
+    end
+    return '(' .. table.concat(parts, ' OR ') .. ')'
+end
+
+local function collect_user_handles(creator : string) : (string, { string })
+    local username = mw.text.trim(string.sub(creator, 2))
+    local canonical = username
+    local handles : { string } = {}
+    local seen : { [string]: boolean } = {}
+
+    local function add_handle(name : any)
+        if type(name) ~= 'string' then
+            return
+        end
+        local cleaned = mw.text.trim(string.gsub(name, '^[@~]+', ''))
+        if cleaned == '' then
+            return
+        end
+        local lowered = string.lower(cleaned)
+        if seen[lowered] then
+            return
+        end
+        seen[lowered] = true
+        table.insert(handles, '@' .. cleaned)
+    end
+
+    local escaped = cargo_escape(username)
+    local ok, rows = pcall(cargo.query, 'Players', 'username, past_usernames', {
+        where = "username = '" .. escaped .. "' OR past_usernames HOLDS '" .. escaped .. "'",
+        limit = 1
+    })
+
+    if not (ok and rows and rows[1]) then
+        local title = mw.title.new('@' .. username)
+        local target = title and title.redirectTarget
+        if target and type(target) == 'table' and target.text then
+            local resolved = mw.text.trim(string.gsub(target.text, '^[@~]+', ''))
+            if resolved ~= '' and resolved ~= username then
+                canonical = resolved
+                local resolved_ok, resolved_rows = pcall(cargo.query, 'Players', 'username, past_usernames', {
+                    where = "username = '" .. cargo_escape(resolved) .. "'",
+                    limit = 1
+                })
+                if resolved_ok and resolved_rows and resolved_rows[1] then
+                    rows = resolved_rows
+                    ok = true
+                end
+            end
+        end
+    end
+
+    if ok and rows and rows[1] then
+        local row = rows[1]
+        if row.username and row.username ~= '' then
+            canonical = row.username
+            add_handle(row.username)
+        end
+        if type(row.past_usernames) == 'string' and row.past_usernames ~= '' then
+            local count = 0
+            for _, past in ipairs(string.split(row.past_usernames, ',')) do
+                if count >= 25 then
+                    break
+                end
+                add_handle(past)
+                count += 1
+            end
+        end
+    end
+
+    add_handle(canonical)
+    add_handle(username)
+
+    return '@' .. canonical, handles
+end
+
 --- Collects the data from Cargo and renders the Navplate as a string.
 ---
 --- @within AlsoBy
@@ -20,6 +117,12 @@ local function render( creator : string ) : string
     end
 
     local is_likely_user = string.sub(creator, 1, 1) == '@'
+    local display_creator = creator
+    local user_handles : { string } = { creator }
+
+    if is_likely_user then
+        display_creator, user_handles = collect_user_handles(creator)
+    end
 
     local developed_data = {}
     local contributed_data = {}
@@ -28,7 +131,7 @@ local function render( creator : string ) : string
         'Obbies',
         '_pageName, name, subgenre',
         {
-            where = "creator = '" .. creator:gsub( "'", "''" ) .. "'",
+            where = is_likely_user and build_eq_clause('creator', user_handles) or ("creator = '" .. cargo_escape(creator) .. "'"),
             orderBy = "subgenre ASC, name ASC",
             limit = 500
         }
@@ -40,7 +143,7 @@ local function render( creator : string ) : string
 
     if is_likely_user then
         local developers_held_data = mw.ext.cargo.query('Obbies', '_pageName, name, subgenre', {
-            where = "developers HOLDS '" .. creator .. "'",
+            where = build_holds_clause('developers', user_handles),
             orderBy = "subgenre ASC, name ASC",
             limit = 500
         })
@@ -62,7 +165,7 @@ local function render( creator : string ) : string
         end
 
         local contributors_held_data = mw.ext.cargo.query('Obbies', '_pageName, name, subgenre', {
-            where = "contributors HOLDS '" .. creator .. "'",
+            where = build_holds_clause('contributors', user_handles),
             orderBy = "subgenre ASC, name ASC",
             limit = 50
         })
@@ -137,7 +240,7 @@ local function render( creator : string ) : string
     end
 
     return navplate.fromData( { 
-        title = '[[' .. creator .. ']]',
+        title = '[[' .. display_creator .. ']]',
         subtitle = "Obbies also created by",
         id = 1,
         items = items

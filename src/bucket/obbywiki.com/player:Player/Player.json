@@ -48,5 +48,9 @@
     },
     "is_verified": {
         "type": "BOOLEAN"
+    },
+    "past_usernames": {
+        "type": "TEXT",
+        "repeated": true
     }
 }

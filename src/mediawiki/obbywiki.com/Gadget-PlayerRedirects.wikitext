@@ -1,0 +1,1 @@
+'''Player username redirects''': Adds a "Manage redirects" tool on player pages to create or repair redirects from Roblox past usernames fetched by [[Template:PlayerInfobox]].

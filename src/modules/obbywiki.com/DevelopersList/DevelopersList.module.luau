@@ -1,5 +1,56 @@
 local DevelopersList = {}
 
+local function cargo_escape(str)
+    return tostring(str):gsub("'", "''")
+end
+
+local function resolve_redirect_username(username)
+    local title = mw.title.new('@' .. username)
+    local target = title and title.redirectTarget
+    if target and type(target) == 'table' and target.text then
+        return string.gsub(target.text, '^[@~]+', '')
+    end
+    return username
+end
+
+local function lookup_player(username)
+    local fields = '_pageName=page, username, image, display_name, most_popular_obby, most_recent_obby, headshot'
+    local escaped = cargo_escape(username)
+
+    local ok, data = pcall(mw.ext.cargo.query, 'Players', fields, {
+        where = "username = '" .. escaped .. "' OR past_usernames HOLDS '" .. escaped .. "'",
+        limit = 1
+    })
+
+    if ok and data and data[1] then
+        return data
+    end
+
+    if not ok then
+        local fallback = mw.ext.cargo.query('Players', fields, {
+            where = "username = '" .. escaped .. "'",
+            limit = 1
+        })
+        if fallback and fallback[1] then
+            return fallback
+        end
+    end
+
+    local resolved = resolve_redirect_username(username)
+    if resolved ~= username then
+        local resolved_escaped = cargo_escape(resolved)
+        local resolved_data = mw.ext.cargo.query('Players', fields, {
+            where = "username = '" .. resolved_escaped .. "'",
+            limit = 1
+        })
+        if resolved_data and resolved_data[1] then
+            return resolved_data
+        end
+    end
+
+    return nil
+end
+
 local function construct_card(container, data)
     local card = container:tag('div')
         :addClass('ow developer-card')
@@ -68,21 +119,24 @@ function DevelopersList.main( frame )
         :addClass("ow developers-list")
 
     for _, v in pairs(usernames) do
-        local username = v
+        local username = mw.text.trim(v)
+        local description = ''
 
         if string.find(username, '-') then
-            username = string.split(username, '-')[1]
+            local parts = string.split(username, '-')
+            username = mw.text.trim(parts[1])
+            description = mw.text.trim(parts[2] or '')
         end
 
-        local data = mw.ext.cargo.query('Players', '_pageName=page, username, image, display_name, most_popular_obby, most_recent_obby, headshot', {
-            where = "username = '" .. username .. "'",
-            limit = 1
-        })
+        local data = lookup_player(username)
 
         if data and data[1] then
+            if description ~= '' and not data[1].description then
+                data[1].description = description
+            end
             construct_card(container, data)
         else
-            construct_card(container, {{username = username, display_name = username, image = 'Standard11placeholder.webp', description = string.find(v, '-') and string.split(v, '-')[2] or ''}})
+            construct_card(container, {{username = resolve_redirect_username(username), display_name = username, image = 'Standard11placeholder.webp', description = description}})
         end
     end
 
