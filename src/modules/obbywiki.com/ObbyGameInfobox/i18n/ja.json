@@ -100,7 +100,7 @@
     "verified_does_not_load_header": "プレイ不可",
     "verified_does_not_load_details": "ロードしない",
     "verified_unknown_header": "不明",
-    "verified_unknown_header_details": "不明",
+    "verified_unknown_details": "不明",
     "ai_branding": "ブランディング、プロモーション画像等で使用",
     "ai_stated_none": "開発者はGenAIを使用していないと述べています。",
     "ai_description": "ゲーム説明で使用",
