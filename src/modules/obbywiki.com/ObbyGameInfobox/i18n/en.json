@@ -115,7 +115,7 @@
   "verified_does_not_load_header": "Unplayable",
   "verified_does_not_load_details": "Does not load",
   "verified_unknown_header": "Unknown",
-  "verified_unknown_header_details": "No details",
+  "verified_unknown_details": "No details",
 
   "ai_branding": "Use in branding, promotional images, or other",
   "ai_stated_none": "The developer has stated that no GenAI was used.",
