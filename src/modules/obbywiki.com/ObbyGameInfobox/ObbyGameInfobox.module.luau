@@ -848,7 +848,11 @@ function ObbyGameInfobox.main( frame )
 
 	if obby_subgenre == 'Tiered Obby' then
 		-- table.insert(append_categories, `[[Category:{obby_subgenre}/{obby_tier == '0' and 'Unrated' or obby_tier}]]`)
-		table.insert(append_categories, `[[Category:Tier Obby/{obby_tier == '0' and 'Unrated' or obby_tier}]]`)
+		if tonumber(obby_tier) ~= nil and tonumber(obby_tier) >= 25 then
+			table.insert(append_categories, '[[Category:Tier Obby/25]]')
+		else
+			table.insert(append_categories, `[[Category:Tier Obby/{obby_tier == '0' and 'Unrated' or obby_tier}]]`)
+		end
 		table.insert(append_categories, `[[Category:Tier Obby]]`)
 	end
 
