@@ -1,3 +1,43 @@
+/* TIER SPECTRUM */
+
+.ow-tier-spectrum {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+}
+
+.ow-tier-spectrum > .infobox__desc {
+    grid-column: 1 / -1;
+}
+
+.ow-tier-spectrum__track {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    height: 1rem;
+    direction: ltr;
+}
+
+.ow-tier-spectrum__track > span {
+    flex: 1 1 0;
+    height: 0.45rem;
+    border-radius: 2px;
+    background-image: linear-gradient(90deg, #18b87a, #e7cc45, #f3983d, #e74952, #9b64e8);
+    background-size: 2500% 100%;
+    opacity: 0.8;
+}
+
+.ow-tier-spectrum__track > .ow-tier-spectrum__current {
+    height: 0.8rem;
+    opacity: 1;
+    outline: 1px solid var(--color-emphasized, currentcolor);
+}
+
+.ow-tier-spectrum__scale {
+    display: flex;
+    justify-content: space-between;
+    direction: ltr;
+}
+
 /* PLAYABILITY */
 
 .ow-playability-box {

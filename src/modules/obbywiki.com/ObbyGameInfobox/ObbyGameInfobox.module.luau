@@ -44,6 +44,33 @@ local function format_with_total(value, total)
 	return value or ''
 end
 
+local max_spectrum_tier = 25
+
+local function render_tier_spectrum(tier)
+	local rating = tier == '25+' and max_spectrum_tier or tonumber(tier)
+	if not rating or rating < 1 or rating >= math.huge or rating ~= math.floor(rating) then
+		return nil
+	end
+
+	local active_tier = math.min(rating, max_spectrum_tier)
+	local spectrum = mw.html.create('div'):attr('aria-hidden', 'true')
+	local track = spectrum:tag('div'):addClass('ow-tier-spectrum__track')
+
+	for index = 1, max_spectrum_tier do
+		local gradient_position = (index - 1) / (max_spectrum_tier - 1) * 100
+		local segment = track:tag('span'):css('background-position', string.format('%.4f%%', gradient_position))
+
+		if index == active_tier then
+			segment:addClass('ow-tier-spectrum__current')
+		end
+	end
+
+	local scale = spectrum:tag('div'):addClass('ow-tier-spectrum__scale')
+	scale:tag('span'):wikitext('1')
+	scale:tag('span'):wikitext(max_spectrum_tier .. '+')
+	return tostring(spectrum)
+end
+
 local placeholder_image_16_9 = 'standard169placeholder.webp'
 
 local function is_16_9_placeholder(filename)
@@ -259,6 +286,8 @@ function ObbyGameInfobox.main( frame )
 		['coop'] = 'subgenre_coop',
 		['2playerobby'] = 'subgenre_coop',
 		['tierobby'] = 'subgenre_tier',
+		['tieredobby'] = 'subgenre_tier',
+		['tiered'] = 'subgenre_tier',
 		['tier'] = 'subgenre_tier',
 		['multiplayer'] = 'subgenre_multiplayer',
 		['4playerobby'] = 'subgenre_multiplayer',
@@ -539,14 +568,25 @@ function ObbyGameInfobox.main( frame )
 		use_stages = true
 	end
 
+	local tier_label = i18n:get('field_tier')
+	local tier_link = '[[Tiers|' .. (obby_tier == '0' and '0 - Unrated/Unknown' or obby_tier) .. ']]'
+	local tier_spectrum = subgenre_key == 'subgenre_tier' and render_tier_spectrum(obby_tier)
+
     test:renderSection( {
 		title = i18n:get('section_gameplay'),
 		col = 2,
 		content = {
+			tier_spectrum and test:renderItem({
+				label = tier_label,
+				data = tier_link,
+				desc = tier_spectrum,
+				class = 'ow-tier-spectrum',
+				colspan = 2,
+			}) or '',
 			(obby_levels ~= 'N/A' or obby_obbies ~= 'N/A') and test:renderItem( use_stages and i18n:get('field_checkpoints') or i18n:get('field_obbies'), use_stages and (obby_levels == 0 and 'Unknown' or format_with_total(obby_levels, obby_levels_total)) or obby_obbies) or '',
 			test:renderItem( i18n:get('field_difficulties'), format_with_total(obby_difficulties, obby_difficulties_total)),
 			test:renderItem( i18n:get('field_towers'), format_with_total(obby_towers, obby_towers_total)),
-			test:renderItem( i18n:get('field_tier'), '[[Tiers|'.. (obby_tier == '0' and '0 - Unrated/Unknown' or obby_tier).. ']]' ),
+			not tier_spectrum and test:renderItem(tier_label, tier_link) or '',
 			test:renderItem( i18n:get('field_avatar_type'), obby_avatar_type )
 		}
 	} )
